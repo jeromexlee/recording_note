@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recording Note | Audio Transcription</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        :root {
+            --bg-deep: #0a0c10;
+            --bg-primary: #0d1117;
+            --bg-secondary: #161b22;
+            --bg-tertiary: #21262d;
+            --bg-hover: #30363d;
+            --border-primary: #30363d;
+            --border-muted: #21262d;
+            --text-primary: #e6edf3;
+            --text-secondary: #8b949e;
+            --text-muted: #6e7681;
+            --accent-cyan: #58a6ff;
+            --accent-green: #3fb950;
+            --accent-orange: #d29922;
+            --accent-red: #f85149;
+            --accent-purple: #a371f7;
+            --accent-gradient: linear-gradient(135deg, #58a6ff 0%, #a371f7 100%);
+            --shadow-lg: 0 16px 48px rgba(0,0,0,0.4);
+            --shadow-md: 0 8px 24px rgba(0,0,0,0.3);
+            --radius-sm: 6px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-deep);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Animated background */
+        .bg-pattern {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(ellipse 80% 50% at 20% -20%, rgba(88, 166, 255, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse 60% 40% at 80% 100%, rgba(163, 113, 247, 0.1) 0%, transparent 50%),
+                var(--bg-deep);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .app-container {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            grid-template-rows: auto 1fr;
+            height: 100vh;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header */
+        .header {
+            grid-column: 1 / -1;
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border-muted);
+            background: rgba(13, 17, 23, 0.8);
+            backdrop-filter: blur(12px);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--accent-gradient);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .logo-text {
+            font-size: 22px;
+            font-weight: 600;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background: rgba(22, 27, 34, 0.6);
+            backdrop-filter: blur(12px);
+            border-right: 1px solid var(--border-muted);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border-muted);
+        }
+
+        .upload-zone {
+            border: 2px dashed var(--border-primary);
+            border-radius: var(--radius-md);
+            padding: 24px 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(33, 38, 45, 0.5);
+        }
+
+        .upload-zone:hover, .upload-zone.dragover {
+            border-color: var(--accent-cyan);
+            background: rgba(88, 166, 255, 0.1);
+        }
+
+        .upload-zone.dragover {
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 32px;
+            margin-bottom: 8px;
+            opacity: 0.8;
+        }
+
+        .upload-text {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .upload-text strong {
+            color: var(--accent-cyan);
+            font-weight: 500;
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        .recordings-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+        }
+
+        .recordings-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .recordings-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .recordings-list::-webkit-scrollbar-thumb {
+            background: var(--border-primary);
+            border-radius: 3px;
+        }
+
+        .recording-item {
+            padding: 14px 16px;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-bottom: 6px;
+            border: 1px solid transparent;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .recording-item:hover {
+            background: var(--bg-hover);
+            border-color: var(--border-primary);
+        }
+
+        .recording-item.active {
+            background: rgba(88, 166, 255, 0.15);
+            border-color: var(--accent-cyan);
+        }
+
+        .recording-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .recording-icon.completed {
+            background: rgba(63, 185, 80, 0.2);
+        }
+
+        .recording-icon.processing {
+            background: rgba(210, 153, 34, 0.2);
+        }
+
+        .recording-icon.error {
+            background: rgba(248, 81, 73, 0.2);
+        }
+
+        .recording-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .recording-name {
+            font-size: 14px;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 4px;
+        }
+
+        .recording-meta {
+            font-size: 12px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-badge.completed {
+            background: rgba(63, 185, 80, 0.2);
+            color: var(--accent-green);
+        }
+
+        .status-badge.processing, .status-badge.transcribing, .status-badge.summarizing {
+            background: rgba(210, 153, 34, 0.2);
+            color: var(--accent-orange);
+        }
+
+        .status-badge.error {
+            background: rgba(248, 81, 73, 0.2);
+            color: var(--accent-red);
+        }
+
+        /* Pulse animation for processing */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .status-badge.processing, .status-badge.transcribing, .status-badge.summarizing {
+            animation: pulse 2s infinite;
+        }
+
+        /* Main content */
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            padding: 24px;
+            gap: 20px;
+        }
+
+        .empty-state {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: var(--text-secondary);
+        }
+
+        .empty-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        .empty-title {
+            font-size: 24px;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+
+        .empty-text {
+            max-width: 400px;
+            line-height: 1.6;
+        }
+
+        /* Note display */
+        .note-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: rgba(22, 27, 34, 0.6);
+            backdrop-filter: blur(12px);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-muted);
+        }
+
+        .note-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border-muted);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .note-title {
+            font-size: 18px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .note-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-primary);
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn:hover {
+            background: var(--bg-hover);
+            border-color: var(--accent-cyan);
+        }
+
+        .btn.btn-danger:hover {
+            border-color: var(--accent-red);
+            color: var(--accent-red);
+        }
+
+        .note-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+        }
+
+        .note-body::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .note-body::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .note-body::-webkit-scrollbar-thumb {
+            background: var(--border-primary);
+            border-radius: 4px;
+        }
+
+        /* Markdown content styling */
+        .markdown-content {
+            line-height: 1.7;
+            font-size: 15px;
+        }
+
+        .markdown-content h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid var(--border-primary);
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .markdown-content h2 {
+            font-size: 22px;
+            font-weight: 600;
+            margin-top: 32px;
+            margin-bottom: 12px;
+            color: var(--accent-cyan);
+        }
+
+        .markdown-content h3 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-top: 24px;
+            margin-bottom: 10px;
+            color: var(--accent-purple);
+        }
+
+        .markdown-content p {
+            margin-bottom: 16px;
+            color: var(--text-secondary);
+        }
+
+        .markdown-content ul, .markdown-content ol {
+            margin-bottom: 16px;
+            padding-left: 24px;
+        }
+
+        .markdown-content li {
+            margin-bottom: 8px;
+            color: var(--text-secondary);
+        }
+
+        .markdown-content li::marker {
+            color: var(--accent-cyan);
+        }
+
+        .markdown-content strong {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .markdown-content code {
+            font-family: 'JetBrains Mono', monospace;
+            background: var(--bg-tertiary);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 13px;
+            color: var(--accent-cyan);
+        }
+
+        .markdown-content pre {
+            background: var(--bg-primary);
+            padding: 16px;
+            border-radius: var(--radius-md);
+            overflow-x: auto;
+            margin-bottom: 16px;
+            border: 1px solid var(--border-muted);
+        }
+
+        .markdown-content pre code {
+            background: none;
+            padding: 0;
+        }
+
+        .markdown-content blockquote {
+            border-left: 4px solid var(--accent-purple);
+            padding-left: 16px;
+            margin: 16px 0;
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        /* Transcript section (collapsible) */
+        .transcript-section {
+            border-top: 1px solid var(--border-muted);
+        }
+
+        .transcript-toggle {
+            width: 100%;
+            padding: 16px 24px;
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .transcript-toggle:hover {
+            background: rgba(48, 54, 61, 0.5);
+            color: var(--text-primary);
+        }
+
+        .transcript-toggle .arrow {
+            transition: transform 0.3s ease;
+        }
+
+        .transcript-toggle.expanded .arrow {
+            transform: rotate(90deg);
+        }
+
+        .transcript-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+
+        .transcript-content.expanded {
+            max-height: 400px;
+        }
+
+        .transcript-text {
+            padding: 0 24px 24px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            line-height: 1.8;
+            color: var(--text-muted);
+            white-space: pre-wrap;
+            max-height: 350px;
+            overflow-y: auto;
+        }
+
+        /* Loading spinner */
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--border-primary);
+            border-top-color: var(--accent-cyan);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Processing state */
+        .processing-state {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 24px;
+        }
+
+        .processing-spinner {
+            width: 64px;
+            height: 64px;
+            border: 3px solid var(--border-primary);
+            border-top-color: var(--accent-cyan);
+            border-right-color: var(--accent-purple);
+            border-radius: 50%;
+            animation: spin 1.5s linear infinite;
+        }
+
+        .processing-text {
+            text-align: center;
+        }
+
+        .processing-title {
+            font-size: 20px;
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+
+        .processing-desc {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        /* Toast notifications */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .toast {
+            padding: 14px 20px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: slideIn 0.3s ease;
+            max-width: 400px;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(100%);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .toast.success {
+            border-color: var(--accent-green);
+        }
+
+        .toast.error {
+            border-color: var(--accent-red);
+        }
+
+        .toast-icon {
+            font-size: 18px;
+        }
+
+        .toast-message {
+            flex: 1;
+            font-size: 14px;
+        }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .app-container {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-pattern"></div>
+    
+    <div class="app-container">
+        <header class="header">
+            <div class="logo">
+                <div class="logo-icon">🎙️</div>
+                <span class="logo-text">Recording Note</span>
+            </div>
+        </header>
+
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="upload-zone" id="upload-zone">
+                    <div class="upload-icon">📁</div>
+                    <div class="upload-text">
+                        <strong>Drop audio file</strong> or click to upload<br>
+                        <small>MP3, WAV, FLAC, M4A, OGG, WEBM</small>
+                    </div>
+                </div>
+                <input type="file" id="file-input" accept="audio/*">
+            </div>
+
+            <div class="recordings-list" id="recordings-list">
+                <!-- Recording items will be inserted here -->
+            </div>
+        </aside>
+
+        <main class="main-content" id="main-content">
+            <div class="empty-state" id="empty-state">
+                <div class="empty-icon">🎧</div>
+                <h2 class="empty-title">No recording selected</h2>
+                <p class="empty-text">
+                    Upload an audio file to get started. Your recordings will be transcribed and summarized automatically.
+                </p>
+            </div>
+        </main>
+    </div>
+
+    <div class="toast-container" id="toast-container"></div>
+
+    <script>
+        // State
+        let recordings = [];
+        let selectedRecordingId = null;
+        let pollingInterval = null;
+
+        // Elements
+        const uploadZone = document.getElementById('upload-zone');
+        const fileInput = document.getElementById('file-input');
+        const recordingsList = document.getElementById('recordings-list');
+        const mainContent = document.getElementById('main-content');
+        const toastContainer = document.getElementById('toast-container');
+
+        // Initialize
+        init();
+
+        async function init() {
+            await fetchRecordings();
+            setupEventListeners();
+            startPolling();
+        }
+
+        function setupEventListeners() {
+            // Upload zone click
+            uploadZone.addEventListener('click', () => fileInput.click());
+            
+            // File input change
+            fileInput.addEventListener('change', handleFileSelect);
+            
+            // Drag and drop
+            uploadZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadZone.classList.add('dragover');
+            });
+            
+            uploadZone.addEventListener('dragleave', () => {
+                uploadZone.classList.remove('dragover');
+            });
+            
+            uploadZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadZone.classList.remove('dragover');
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    uploadFile(files[0]);
+                }
+            });
+        }
+
+        async function fetchRecordings() {
+            try {
+                const response = await fetch('/api/recordings');
+                recordings = await response.json();
+                recordings.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+                renderRecordingsList();
+                
+                // Auto-select if we have a selected recording
+                if (selectedRecordingId) {
+                    const recording = recordings.find(r => r.id === selectedRecordingId);
+                    if (recording) {
+                        renderRecordingDetail(recording);
+                    }
+                }
+            } catch (error) {
+                console.error('Error fetching recordings:', error);
+            }
+        }
+
+        function startPolling() {
+            pollingInterval = setInterval(async () => {
+                const processingRecordings = recordings.filter(
+                    r => ['processing', 'transcribing', 'summarizing'].includes(r.status)
+                );
+                
+                if (processingRecordings.length > 0) {
+                    await fetchRecordings();
+                }
+            }, 3000);
+        }
+
+        function handleFileSelect(e) {
+            const file = e.target.files[0];
+            if (file) {
+                uploadFile(file);
+            }
+            fileInput.value = '';
+        }
+
+        async function uploadFile(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                showToast('Uploading audio file...', 'info');
+                
+                const response = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Upload failed');
+                }
+
+                const result = await response.json();
+                showToast('Audio uploaded! Processing started...', 'success');
+                
+                await fetchRecordings();
+                selectRecording(result.id);
+                
+            } catch (error) {
+                showToast(error.message, 'error');
+            }
+        }
+
+        function renderRecordingsList() {
+            if (recordings.length === 0) {
+                recordingsList.innerHTML = `
+                    <div style="text-align: center; padding: 40px 20px; color: var(--text-muted);">
+                        <p>No recordings yet</p>
+                    </div>
+                `;
+                return;
+            }
+
+            recordingsList.innerHTML = recordings.map(recording => `
+                <div class="recording-item ${recording.id === selectedRecordingId ? 'active' : ''}" 
+                     onclick="selectRecording('${recording.id}')">
+                    <div class="recording-icon ${recording.status}">
+                        ${getStatusIcon(recording.status)}
+                    </div>
+                    <div class="recording-info">
+                        <div class="recording-name" title="${recording.name}">${recording.name}</div>
+                        <div class="recording-meta">
+                            <span class="status-badge ${recording.status}">${formatStatus(recording.status)}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function getStatusIcon(status) {
+            switch (status) {
+                case 'completed': return '✓';
+                case 'processing': return '⏳';
+                case 'transcribing': return '🎤';
+                case 'summarizing': return '📝';
+                case 'error': return '✗';
+                default: return '○';
+            }
+        }
+
+        function formatStatus(status) {
+            switch (status) {
+                case 'processing': return 'Processing';
+                case 'transcribing': return 'Transcribing';
+                case 'summarizing': return 'Summarizing';
+                case 'completed': return 'Done';
+                case 'error': return 'Error';
+                default: return status;
+            }
+        }
+
+        function selectRecording(id) {
+            selectedRecordingId = id;
+            renderRecordingsList();
+            
+            const recording = recordings.find(r => r.id === id);
+            if (recording) {
+                renderRecordingDetail(recording);
+            }
+        }
+
+        function renderRecordingDetail(recording) {
+            if (['processing', 'transcribing', 'summarizing'].includes(recording.status)) {
+                mainContent.innerHTML = `
+                    <div class="note-container">
+                        <div class="note-header">
+                            <div class="note-title">
+                                🎙️ ${recording.name}
+                            </div>
+                        </div>
+                        <div class="processing-state">
+                            <div class="processing-spinner"></div>
+                            <div class="processing-text">
+                                <h3 class="processing-title">${getProcessingTitle(recording.status)}</h3>
+                                <p class="processing-desc">${getProcessingDesc(recording.status)}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            if (recording.status === 'error') {
+                mainContent.innerHTML = `
+                    <div class="note-container">
+                        <div class="note-header">
+                            <div class="note-title">
+                                ❌ ${recording.name}
+                            </div>
+                            <div class="note-actions">
+                                <button class="btn btn-danger" onclick="deleteRecording('${recording.id}')">
+                                    🗑️ Delete
+                                </button>
+                            </div>
+                        </div>
+                        <div class="processing-state">
+                            <div style="font-size: 48px; margin-bottom: 16px;">😔</div>
+                            <div class="processing-text">
+                                <h3 class="processing-title" style="color: var(--accent-red);">Processing Failed</h3>
+                                <p class="processing-desc">${recording.error || 'An unknown error occurred'}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            // Completed recording
+            const summaryHtml = marked.parse(recording.summary || '*No summary available*');
+            
+            mainContent.innerHTML = `
+                <div class="note-container">
+                    <div class="note-header">
+                        <div class="note-title">
+                            📝 ${recording.name}
+                        </div>
+                        <div class="note-actions">
+                            <button class="btn" onclick="copyNote('${recording.id}')">
+                                📋 Copy
+                            </button>
+                            <button class="btn btn-danger" onclick="deleteRecording('${recording.id}')">
+                                🗑️ Delete
+                            </button>
+                        </div>
+                    </div>
+                    <div class="note-body">
+                        <div class="markdown-content">
+                            ${summaryHtml}
+                        </div>
+                    </div>
+                    <div class="transcript-section">
+                        <button class="transcript-toggle" onclick="toggleTranscript(this)">
+                            <span class="arrow">▶</span>
+                            Raw Transcript
+                            ${recording.duration ? `<span style="color: var(--text-muted); margin-left: auto;">${formatDuration(recording.duration)}</span>` : ''}
+                        </button>
+                        <div class="transcript-content">
+                            <div class="transcript-text">${recording.transcript || 'No transcript available'}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function getProcessingTitle(status) {
+            switch (status) {
+                case 'processing': return 'Processing Audio';
+                case 'transcribing': return 'Transcribing Audio';
+                case 'summarizing': return 'Generating Summary';
+                default: return 'Processing';
+            }
+        }
+
+        function getProcessingDesc(status) {
+            switch (status) {
+                case 'processing': return 'Preparing your audio file for transcription...';
+                case 'transcribing': return 'Converting speech to text using AI...';
+                case 'summarizing': return 'Creating structured notes from transcript...';
+                default: return 'Please wait...';
+            }
+        }
+
+        function formatDuration(seconds) {
+            if (!seconds) return '';
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.round(seconds % 60);
+            return `${mins}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function toggleTranscript(button) {
+            button.classList.toggle('expanded');
+            const content = button.nextElementSibling;
+            content.classList.toggle('expanded');
+        }
+
+        async function copyNote(id) {
+            const recording = recordings.find(r => r.id === id);
+            if (recording && recording.summary) {
+                try {
+                    await navigator.clipboard.writeText(recording.summary);
+                    showToast('Note copied to clipboard!', 'success');
+                } catch (error) {
+                    showToast('Failed to copy note', 'error');
+                }
+            }
+        }
+
+        async function deleteRecording(id) {
+            if (!confirm('Are you sure you want to delete this recording?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/recordings/${id}`, {
+                    method: 'DELETE'
+                });
+
+                if (!response.ok) {
+                    throw new Error('Delete failed');
+                }
+
+                showToast('Recording deleted', 'success');
+                
+                if (selectedRecordingId === id) {
+                    selectedRecordingId = null;
+                    mainContent.innerHTML = `
+                        <div class="empty-state" id="empty-state">
+                            <div class="empty-icon">🎧</div>
+                            <h2 class="empty-title">No recording selected</h2>
+                            <p class="empty-text">
+                                Upload an audio file to get started. Your recordings will be transcribed and summarized automatically.
+                            </p>
+                        </div>
+                    `;
+                }
+                
+                await fetchRecordings();
+                
+            } catch (error) {
+                showToast(error.message, 'error');
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `
+                <span class="toast-icon">${type === 'success' ? '✓' : type === 'error' ? '✗' : 'ℹ'}</span>
+                <span class="toast-message">${message}</span>
+            `;
+            
+            toastContainer.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.animation = 'slideIn 0.3s ease reverse';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+    </script>
+</body>
+</html>
+
